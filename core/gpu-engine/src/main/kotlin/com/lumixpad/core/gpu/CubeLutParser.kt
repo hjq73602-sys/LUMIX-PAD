@@ -29,7 +29,7 @@ object CubeLutParser {
                 line.startsWith("TITLE") -> title = line.substringAfter("TITLE").trim().trim('"')
                 line.startsWith("LUT_3D_SIZE") -> size = line.substringAfter("LUT_3D_SIZE").trim().toIntOrNull() ?: 0
                 line[0].isDigit() || line[0] == '-' || line[0] == '.' -> {
-                    val parts = line.split(Regex("\s+"))
+                    val parts = line.split(Regex("\\s+"))
                     if (parts.size >= 3) {
                         values.add(parts[0].toFloat())
                         values.add(parts[1].toFloat())
