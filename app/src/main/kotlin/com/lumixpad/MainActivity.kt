@@ -19,7 +19,7 @@ import com.lumixpad.core.model.EditParams
 import com.lumixpad.core.model.PhotoItem
 import com.lumixpad.core.model.TransferStatus
 import com.lumixpad.feature.editor.EditorScreen
-import com.lumixpad.feature.import.ImportScreen
+import com.lumixpad.feature.cameraimport.ImportScreen
 import com.lumixpad.feature.library.LibraryScreen
 import dagger.hilt.android.AndroidEntryPoint
 
