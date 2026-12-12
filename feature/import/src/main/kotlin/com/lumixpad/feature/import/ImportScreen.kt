@@ -29,10 +29,12 @@ enum class ConnectionMode(val label: String) {
 @Composable
 fun ImportScreen(
     isUsbMounted: Boolean,
+    usbStatusMessage: String? = null,
     photos: List<PhotoItem>,
     selectedIds: Set<String>,
     transferStatus: TransferStatus,
     wifiState: WifiMonitorState = WifiMonitorState.Disconnected,
+    onRequestPtpConnect: () -> Unit = {},
     onRequestSafMount: () -> Unit,
     onToggleSelect: (String) -> Unit,
     onStartLosslessImport: () -> Unit,
@@ -54,6 +56,12 @@ fun ImportScreen(
                     label = { Text(m.label, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                 )
             }
+            if (isUsbMounted && mode == ConnectionMode.USB_LOSSLESS) {
+                Spacer(Modifier.weight(1f))
+                OutlinedButton(onClick = onRequestPtpConnect) {
+                    Text("重新扫描相机", fontSize = 12.sp)
+                }
+            }
         }
 
         if (mode == ConnectionMode.WIFI_LIVE_WATCH) {
@@ -69,25 +77,34 @@ fun ImportScreen(
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 560.dp)
+                        .widthIn(max = 600.dp)
                         .background(Color(0xFF1E1E1E), RoundedCornerShape(16.dp))
                         .border(1.dp, Color(0xFF333333), RoundedCornerShape(16.dp))
                         .padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("USB-C 极速无损导入（松下 S5）", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     Text(
-                        "1. 插入 USB 3.0 C-to-C 数据线  →  2. 机身选择 PC(Storage)  →  3. 授权读取 DCIM\n提示：建议关闭机身「USB 电源供应」以防掉线；拍摄现场监看请切至上方「Wi-Fi 边拍边看」。",
+                        "推荐直连方式：插线后在 S5 机身选择「PictBridge(PTP)」，点击下方红钮直连读取，可彻底绕过安卓平板「U盘出现问题」的 exFAT 挂载限制。\n若使用 USB-C 读卡器，请点右侧「读卡器 / 存储卷挂载」。",
                         color = Color(0xFFA3A3A3),
                         fontSize = 13.sp
                     )
+                    if (!usbStatusMessage.isNullOrBlank()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(usbStatusMessage, color = Color(0xFFF5B951), fontSize = 12.sp)
+                    }
                     Spacer(Modifier.height(20.dp))
-                    Button(
-                        onClick = onRequestSafMount,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD9383A))
-                    ) {
-                        Text("授权挂载 LUMIX 存储卷")
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = onRequestPtpConnect,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD9383A))
+                        ) {
+                            Text("USB PTP 直连相机（推荐）")
+                        }
+                        OutlinedButton(onClick = onRequestSafMount) {
+                            Text("读卡器 / 存储卷挂载")
+                        }
                     }
                 }
             }
@@ -99,39 +116,55 @@ fun ImportScreen(
 
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             CardSlot.entries.forEach { slot ->
+                val count = photos.count { it.slot == slot }
                 FilterChip(
                     selected = activeSlot == slot,
                     onClick = { activeSlot = slot },
-                    label = { Text(slot.label, fontSize = 12.sp) }
+                    label = { Text("${slot.label} ($count)", fontSize = 12.sp) }
                 )
+            }
+            if (!usbStatusMessage.isNullOrBlank()) {
+                Spacer(Modifier.width(8.dp))
+                Text(usbStatusMessage, color = Color(0xFFF5B951), fontSize = 12.sp)
             }
         }
 
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 190.dp),
-            modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(filtered, key = { it.id }) { item ->
-                val checked = item.id in selectedIds
-                Column(
-                    Modifier
-                        .background(Color(0xFF222222), RoundedCornerShape(12.dp))
-                        .border(1.dp, if (checked) Color(0xFFD9383A) else Color(0xFF333333), RoundedCornerShape(12.dp))
-                        .clickable { onToggleSelect(item.id) }
-                        .padding(12.dp)
-                ) {
-                    Text(item.rawFileName ?: item.jpegFileName ?: item.baseName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "${item.format.badge} · ${"%.1f".format(item.totalSizeBytes / (1024f * 1024f))} MB" + if (item.imported) " · 已导入" else "",
-                        color = if (item.imported) Color(0xFF4ADE80) else Color(0xFFA3A3A3),
-                        fontSize = 11.sp
-                    )
+        if (filtered.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    "当前卡槽暂无可显示的 .RW2 / .JPG 照片，可切换上方卡槽或点击右上角「重新扫描相机」。",
+                    color = Color(0xFF8A8A8A),
+                    fontSize = 13.sp
+                )
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 190.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(filtered, key = { it.id }) { item ->
+                    val checked = item.id in selectedIds
+                    Column(
+                        Modifier
+                            .background(Color(0xFF222222), RoundedCornerShape(12.dp))
+                            .border(1.dp, if (checked) Color(0xFFD9383A) else Color(0xFF333333), RoundedCornerShape(12.dp))
+                            .clickable { onToggleSelect(item.id) }
+                            .padding(12.dp)
+                    ) {
+                        Text(item.rawFileName ?: item.jpegFileName ?: item.baseName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "${item.format.badge} · ${"%.1f".format(item.totalSizeBytes / (1024f * 1024f))} MB" + if (item.imported) " · 已导入" else "",
+                            color = if (item.imported) Color(0xFF4ADE80) else Color(0xFFA3A3A3),
+                            fontSize = 11.sp
+                        )
+                    }
                 }
             }
         }
@@ -145,6 +178,7 @@ fun ImportScreen(
                 is TransferStatus.Running -> "导入中 ${transferStatus.currentFileName} (${"%.0f".format(transferStatus.speedMBps)} MB/s)"
                 is TransferStatus.Completed -> "已完成 ${transferStatus.importedCount} 张无损校验入库"
                 is TransferStatus.PausedDisconnected -> transferStatus.message
+                is TransferStatus.Failed -> transferStatus.reason
                 else -> "已选 ${selectedIds.size} 张原片"
             }
             Text(statusText, color = Color(0xFFD4D4D4), fontSize = 13.sp)
