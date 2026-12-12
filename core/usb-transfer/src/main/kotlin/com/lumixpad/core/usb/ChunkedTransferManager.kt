@@ -47,23 +47,29 @@ class ChunkedTransferManager(
             var savedJpg: File? = null
 
             try {
-                if (item.rawUriString != null && item.rawFileName != null) {
+               val rawUri = item.rawUriString
+                val rawName = item.rawFileName
+                if (rawUri != null && rawName != null) {
                     savedRaw = copySingleFileAtomic(
-                        sourceUri = Uri.parse(item.rawUriString),
-                        targetFile = File(sandboxRootDir, item.rawFileName),
-                        displayName = item.rawFileName,
+                        sourceUri = Uri.parse(rawUri),
+                        targetFile = File(sandboxRootDir, rawName),
+                        displayName = rawName,
                         itemIndex = index,
-                        totalItems = items.size
-                    ) { status -> emit(status) }
+                        totalItems = items.size,
+                        onProgress = { status -> emit(status) }
+                    )
                 }
-                if (item.jpegUriString != null && item.jpegFileName != null) {
+                val jpgUri = item.jpegUriString
+                val jpgName = item.jpegFileName
+                if (jpgUri != null && jpgName != null) {
                     savedJpg = copySingleFileAtomic(
-                        sourceUri = Uri.parse(item.jpegUriString),
-                        targetFile = File(sandboxRootDir, item.jpegFileName),
-                        displayName = item.jpegFileName,
+                        sourceUri = Uri.parse(jpgUri),
+                        targetFile = File(sandboxRootDir, jpgName),
+                        displayName = jpgName,
                         itemIndex = index,
-                        totalItems = items.size
-                    ) { status -> emit(status) }
+                        totalItems = items.size,
+                        onProgress = { status -> emit(status) }
+                    )
                 }
                 onItemImported(item, savedRaw, savedJpg)
             } catch (e: CancellationException) {
