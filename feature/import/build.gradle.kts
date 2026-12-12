@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.lumixpad.feature.import"
+    namespace = "com.lumixpad.feature.cameraimport"
     compileSdk = 35
     defaultConfig { minSdk = 28 }
     buildFeatures { compose = true }
