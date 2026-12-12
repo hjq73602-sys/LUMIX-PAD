@@ -31,7 +31,7 @@ class SafCameraScanner(private val context: Context) {
         for (folder in dcim.listFiles()) {
             if (!folder.isDirectory) continue
             val dirName = folder.name.orEmpty().uppercase(Locale.US)
-            if (!dirName.contains("PANA") && !dirName.matches(Regex("^\d{3}.*"))) continue
+            if (!dirName.contains("PANA") && !dirName.matches(Regex("^\\d{3}.*"))) continue
 
             for (file in folder.listFiles()) {
                 if (!file.isFile) continue
