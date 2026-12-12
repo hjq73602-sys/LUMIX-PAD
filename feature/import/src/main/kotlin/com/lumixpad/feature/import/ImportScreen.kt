@@ -1,4 +1,4 @@
-package com.lumixpad.feature.import
+package com.lumixpad.feature.cameraimport
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
